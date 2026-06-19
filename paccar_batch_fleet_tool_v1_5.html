@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PACCAR Batch Fleet Portal — Decisiv</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Montserrat',Arial,sans-serif;background:#f4f4f4;color:#1f2323;min-height:100vh}
+
+/* Header */
+.app-header{background:#002a3a;padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:200;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.logo-area{display:flex;align-items:center;gap:12px}
+.logo-mark{width:32px;height:32px;background:#005d7e;border-radius:4px;display:flex;align-items:center;justify-content:center}
+.logo-mark svg{width:20px;height:20px;fill:#ffac27}
+.logo-text{font-size:14px;font-weight:600;color:#fff;letter-spacing:.02em}
+.logo-text span{color:#ffac27}
+.header-badge{font-size:11px;color:#54c0e8;border:1px solid #54c0e8;padding:3px 10px;border-radius:20px;letter-spacing:.05em}
+
+/* Layout */
+.container{max-width:1100px;margin:0 auto;padding:2rem 1.5rem}
+
+/* Page title */
+.page-title{margin-bottom:1.5rem}
+.page-title h1{font-size:22px;font-weight:600;color:#005d7e;margin-bottom:4px}
+.page-title p{font-size:13px;color:#555;line-height:1.6}
+
+/* Credentials bar */
+.cred-bar{background:#fff;border:1px solid #ddd;border-left:4px solid #005d7e;border-radius:6px;padding:1rem 1.25rem;margin-bottom:1.5rem}
+.cred-bar-title{font-size:11px;font-weight:600;color:#005d7e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.75rem;display:flex;align-items:center;gap:8px}
+.cred-bar-title svg{width:14px;height:14px;fill:#005d7e}
+.cred-inputs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.cred-field label{display:block;font-size:11px;color:#666;margin-bottom:4px;font-weight:500}
+.cred-field input{width:100%;font-family:'Montserrat',Arial,sans-serif;font-size:13px;padding:7px 10px;border:1px solid #ccc;border-radius:4px;color:#1f2323;background:#fafafa;transition:border-color .15s}
+.cred-field input:focus{outline:none;border-color:#005d7e;background:#fff}
+.cred-hint{font-size:10px;color:#888;margin-top:3px}
+.cred-note{font-size:11px;color:#666;background:#e3f2fd;border-radius:4px;padding:8px 12px;margin-top:10px;line-height:1.5}
+
+/* Batch header */
+.batch-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.batch-header h2{font-size:16px;font-weight:600;color:#005d7e}
+.add-fleet-btn{font-family:'Montserrat',Arial,sans-serif;font-size:12px;font-weight:500;padding:7px 16px;background:#005d7e;border:none;border-radius:5px;color:#fff;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s}
+.add-fleet-btn:hover{background:#004a65}
+.add-fleet-btn:disabled{background:#aaa;cursor:not-allowed}
+
+/* Fleet cards grid */
+.fleets-grid{display:flex;flex-direction:column;gap:12px;margin-bottom:1.5rem}
+
+/* Individual fleet card */
+.fleet-card{background:#fff;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.fleet-card.active-run{border-color:#0093d7;box-shadow:0 0 0 2px rgba(0,147,215,.15)}
+.fleet-card.done-run{border-color:#4caf50}
+.fleet-card.error-run{border-color:#e53935}
+.fleet-card-header{background:#f8f8f8;border-bottom:1px solid #eee;padding:.75rem 1.1rem;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.fleet-num{font-size:11px;font-weight:600;color:#005d7e;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.fleet-name-preview{font-size:13px;font-weight:500;color:#1f2323;flex:1;text-align:center}
+.fleet-status-badge{font-size:10px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.badge-pending{background:#f0f0f0;color:#777}
+.badge-running{background:#e3f2fd;color:#005d7e}
+.badge-done{background:#e8f5e9;color:#2e7d32}
+.badge-error{background:#fdecea;color:#c62828}
+.fleet-card-body{padding:1rem 1.1rem}
+.fleet-inputs{display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:10px;align-items:end}
+.fleet-field label{display:block;font-size:11px;color:#666;margin-bottom:4px;font-weight:500}
+.fleet-field input{width:100%;font-family:'Montserrat',Arial,sans-serif;font-size:13px;padding:7px 10px;border:1px solid #ccc;border-radius:4px;color:#1f2323;background:#fafafa;transition:border-color .15s}
+.fleet-field input:focus{outline:none;border-color:#005d7e;background:#fff}
+.fleet-field input:disabled{background:#f4f4f4;color:#aaa}
+.fleet-hint{font-size:10px;color:#888;margin-top:3px}
+.remove-btn{width:32px;height:32px;border:1px solid #ddd;border-radius:4px;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#999;transition:all .15s;flex-shrink:0;margin-bottom:1px}
+.remove-btn:hover{border-color:#e53935;color:#e53935;background:#fdecea}
+.remove-btn:disabled{opacity:.3;cursor:not-allowed}
+
+/* Additional fleet fields row */
+.fleet-extra{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:10px;margin-top:10px}
+
+/* Step tracker inside card */
+.step-tracker{margin-top:12px;padding-top:12px;border-top:1px solid #f0f0f0;display:none}
+.step-tracker.visible{display:block}
+.steps-list{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.step-pip{font-size:10px;font-weight:500;padding:3px 10px;border-radius:20px;border:1px solid #ddd;color:#999;background:#f8f8f8;white-space:nowrap}
+.step-pip.step-active{background:#e3f2fd;border-color:#0093d7;color:#005d7e}
+.step-pip.step-ok{background:#e8f5e9;border-color:#4caf50;color:#2e7d32}
+.step-pip.step-ok::before{content:"✓ "}
+.step-pip.step-err{background:#fdecea;border-color:#e53935;color:#c62828}
+.step-pip.step-err::before{content:"✗ "}
+.step-log{background:#f8f8f8;border:1px solid #e8e8e8;border-radius:4px;padding:8px 10px;font-size:11px;color:#444;line-height:1.7;max-height:120px;overflow-y:auto;font-family:'Courier New',monospace;white-space:pre-wrap}
+.step-log.has-error{border-color:#e53935;background:#fdecea;color:#c62828}
+
+/* Run controls */
+.run-controls{background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:1.1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.run-left{display:flex;align-items:center;gap:12px}
+.run-summary{font-size:13px;color:#555}
+.run-summary strong{color:#1f2323}
+.run-btn{font-family:'Montserrat',Arial,sans-serif;font-size:13px;font-weight:600;padding:10px 28px;border:none;border-radius:5px;cursor:pointer;background:#ffac27;color:#1f2323;transition:background .15s;display:flex;align-items:center;gap:8px}
+.run-btn:hover:not(:disabled){background:#e09820}
+.run-btn:disabled{background:#ddd;color:#aaa;cursor:not-allowed}
+.run-btn svg{width:16px;height:16px}
+
+/* Overall progress */
+.overall-progress{margin-top:1rem}
+.progress-meta{display:flex;justify-content:space-between;font-size:12px;color:#555;margin-bottom:5px}
+.progress-track{height:6px;background:#ddd;border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#005d7e,#0093d7);border-radius:3px;transition:width .4s}
+
+/* Manual steps reminder */
+.manual-reminder{background:#fff8e1;border:1px solid #ffac27;border-left:4px solid #ffac27;border-radius:6px;padding:1rem 1.25rem;margin-top:1.5rem;display:none}
+.manual-reminder.visible{display:block}
+.manual-reminder h3{font-size:13px;font-weight:600;color:#5a3e00;margin-bottom:.5rem}
+.manual-reminder ul{list-style:none;padding:0}
+.manual-reminder ul li{font-size:12px;color:#5a3e00;padding:3px 0;padding-left:18px;position:relative;line-height:1.6}
+.manual-reminder ul li::before{content:"→";position:absolute;left:0;color:#ffac27;font-weight:600}
+
+/* Credentials modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:8px;padding:1.75rem;max-width:480px;width:90%;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal h2{font-size:16px;font-weight:600;color:#005d7e;margin-bottom:.5rem}
+.modal p{font-size:13px;color:#555;margin-bottom:1.25rem;line-height:1.6}
+.modal-field{margin-bottom:1rem}
+.modal-field label{display:block;font-size:11px;font-weight:600;color:#666;margin-bottom:4px;text-transform:uppercase;letter-spacing:.05em}
+.modal-field input{width:100%;font-family:'Montserrat',Arial,sans-serif;font-size:13px;padding:8px 10px;border:1px solid #ccc;border-radius:4px}
+.modal-field input:focus{outline:none;border-color:#005d7e}
+.modal-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:1.25rem}
+.modal-btn-cancel{font-family:'Montserrat',Arial,sans-serif;font-size:13px;padding:8px 20px;border:1px solid #ccc;border-radius:5px;background:#fff;color:#555;cursor:pointer}
+.modal-btn-confirm{font-family:'Montserrat',Arial,sans-serif;font-size:13px;font-weight:600;padding:8px 20px;border:none;border-radius:5px;background:#005d7e;color:#fff;cursor:pointer}
+
+/* Prompt cards */
+.prompt-card{background:#fff;border:1px solid #e0e0e0;border-radius:8px;padding:1.1rem 1.25rem;margin-bottom:1rem}
+.prompt-card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem}
+.prompt-card-title{font-size:13px;font-weight:600;color:#005d7e}
+.prompt-copy-btn{font-family:'Montserrat',Arial,sans-serif;font-size:11px;font-weight:600;padding:6px 16px;border:none;border-radius:4px;background:#ffac27;color:#1f2323;cursor:pointer;transition:background .15s}
+.prompt-copy-btn:hover{background:#e09820}
+.prompt-copy-btn.copied{background:#e8f5e9;color:#2e7d32}
+.prompt-box{background:#f8f8f8;border:1px solid #e8e8e8;border-radius:4px;padding:10px 12px;font-size:11px;font-family:'Courier New',monospace;color:#444;line-height:1.7;max-height:180px;overflow-y:auto;white-space:pre-wrap;user-select:all}
+.prompt-instruction{font-size:12px;color:#555;margin-bottom:8px;line-height:1.5}
+.prompt-instruction strong{color:#005d7e}
+
+/* Footer */
+.app-footer{background:#002a3a;padding:1rem 2rem;text-align:center;margin-top:3rem}
+.app-footer p{font-size:11px;color:#5a7a87}
+
+@media(max-width:700px){
+  .fleet-inputs{grid-template-columns:1fr 1fr}
+  .fleet-extra{grid-template-columns:1fr 1fr}
+  .cred-inputs{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="logo-area">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    <span class="logo-text">Decisiv <span>SRM</span></span>
+  </div>
+  <span class="header-badge">PACCAR Batch Onboarding</span>
+</header>
+
+<!-- Credentials Modal -->
+<div class="modal-overlay" id="credModal">
+  <div class="modal">
+    <h2>Enter Decisiv credentials</h2>
+    <p>These credentials are used to automate Steps 1–4 in Production. They are stored only in memory for this session and never sent anywhere except the Decisiv portal.</p>
+    <div class="modal-field">
+      <label>Decisiv username / email</label>
+      <input type="email" id="modalUser" placeholder="you@decisiv.com" autocomplete="username">
+    </div>
+    <div class="modal-field">
+      <label>Password</label>
+      <input type="password" id="modalPass" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <div class="modal-btns">
+      <button class="modal-btn-cancel" onclick="closeCredModal()">Cancel</button>
+      <button class="modal-btn-confirm" onclick="confirmCreds()">Save and run</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="page-title">
+    <h1>Batch Fleet Portal Creation</h1>
+    <p>Add up to 5 fleets below. Click <strong>Generate automation prompts</strong> to get a ready-to-paste prompt for each fleet. Paste each one into Claude.ai (with Claude in Chrome connected) and it will execute Steps 1–4 in your browser automatically.</p>
+  </div>
+
+  <!-- Credentials bar -->
+  <div class="cred-bar">
+    <div class="cred-bar-title">
+      <svg viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 4l5 2.18V11c0 3.5-2.33 6.79-5 7.93-2.67-1.14-5-4.43-5-7.93V7.18L12 5z"/></svg>
+      Decisiv Production credentials
+    </div>
+    <div class="cred-inputs" style="grid-template-columns:1fr 1fr">
+      <div class="cred-field">
+        <label for="credUser">Username / email</label>
+        <input type="email" id="credUser" placeholder="you@decisiv.com" autocomplete="username" oninput="updateRunBtn()">
+      </div>
+      <div class="cred-field">
+        <label for="credPass">Password</label>
+        <input type="password" id="credPass" placeholder="••••••••" autocomplete="current-password" oninput="updateRunBtn()">
+        <div class="cred-hint">Included in the generated prompt — paste into Claude.ai to authenticate</div>
+      </div>
+    </div>
+    <div class="cred-note">🔒 Credentials are embedded in the generated prompt only. They are never sent to any server from this tool.</div>
+  </div>
+
+  <!-- Batch Fleet Input -->
+  <div class="batch-header">
+    <h2>Fleets to onboard</h2>
+    <button class="add-fleet-btn" id="addFleetBtn" onclick="addFleet()">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M19 13H13v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+      Add fleet
+    </button>
+  </div>
+
+  <div class="fleets-grid" id="fleetsGrid"></div>
+
+  <!-- Run controls -->
+  <div class="run-controls">
+    <div class="run-left">
+      <div class="run-summary" id="runSummary"><strong>0</strong> fleets queued</div>
+    </div>
+    <button class="run-btn" id="runBtn" onclick="generatePrompts()" disabled>
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      Generate automation prompts
+    </button>
+  </div>
+
+  <!-- Generated prompts output -->
+  <div id="promptsOutput" style="display:none;margin-top:1.5rem"></div>
+
+  <!-- Manual steps reminder -->
+  <div class="manual-reminder" id="manualReminder">
+    <h3>📋 After running each prompt in Claude.ai — complete these manual steps per fleet</h3>
+    <ul>
+      <li><strong>Step 5 — Decisiv Vision:</strong> Create Vision account, document credentials in 1Password, associate fleet ID to PACCAR Fleet Program and Field Program users, then release the asset in PACCAR Solutions Case app</li>
+      <li><strong>Step 6 — Sentinel/PSSM:</strong> Add row to PSSM Fleet Team Creation Smartsheet, create API user in 1Password and CASE, then import team (type: FLEET) and manually add Fleet ID as the application name</li>
+      <li><strong>Step 7 — Notify PACCAR:</strong> Send notification email via Zendesk to alisa.willingham@paccar.com and noah.dennison@paccar.com, update the Onboarding Smartsheet, and link the JIRA FLT ticket</li>
+    </ul>
+  </div>
+
+</div>
+
+<footer class="app-footer">
+  <p>Decisiv SRM — PACCAR Batch Fleet Onboarding &nbsp;|&nbsp; Internal use only &nbsp;|&nbsp; decisiv.com</p>
+</footer>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────
+var fleets = [];
+var nextId = 1;
+var isRunning = false;
+
+// Standard fixed user account (same for every fleet)
+var STANDARD_USERS = {
+  paccarServiceMgmt: 'Service.Management@PACCAR.com'
+};
+
+// ─── Fleet management ─────────────────────────────────────────────────────
+function addFleet() {
+  if (fleets.length >= 5) return;
+  var id = nextId++;
+  fleets.push({
+    id: id,
+    name: '', locId: '', teamKey: '',
+    address: '', city: '', state: '', zip: '', country: 'USA', timezone: '',
+    phone: '', email: '',
+    registrantEmail: '', apiFirstName: '', apiLastName: 'PSSMFL API', apiUsername: '',
+    status: 'pending', // pending | running | done | error
+    stepStatuses: { s1:'pending', s2:'pending', s3:'pending', s4:'pending' },
+    log: ''
+  });
+  renderFleets();
+  updateRunBtn();
+}
+
+function removeFleet(id) {
+  fleets = fleets.filter(f => f.id !== id);
+  renderFleets();
+  updateRunBtn();
+}
+
+function getFleet(id) { return fleets.find(f => f.id === id); }
+
+function fleetField(id, field, value) {
+  var f = getFleet(id);
+  if (f) { f[field] = value; updateRunBtn(); updateCardPreview(id); }
+}
+
+function updateCardPreview(id) {
+  var f = getFleet(id);
+  if (!f) return;
+  var el = document.getElementById('preview-' + id);
+  if (el) el.textContent = f.name ? (f.name + (f.locId ? ' — ' + f.locId : '')) : 'New fleet';
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────
+function renderFleets() {
+  var grid = document.getElementById('fleetsGrid');
+  grid.innerHTML = '';
+
+  if (fleets.length === 0) {
+    grid.innerHTML = '<div style="text-align:center;padding:2rem;color:#aaa;font-size:13px;background:#fff;border:1px dashed #ddd;border-radius:8px">No fleets added yet — click "Add fleet" to begin</div>';
+  }
+
+  fleets.forEach(function(f, idx) {
+    var card = document.createElement('div');
+    card.className = 'fleet-card' + (f.status === 'running' ? ' active-run' : f.status === 'done' ? ' done-run' : f.status === 'error' ? ' error-run' : '');
+    card.id = 'card-' + f.id;
+
+    var badgeClass = {pending:'badge-pending', running:'badge-running', done:'badge-done', error:'badge-error'}[f.status] || 'badge-pending';
+    var badgeText = {pending:'Pending', running:'Running…', done:'Complete', error:'Error'}[f.status] || 'Pending';
+
+    var s1c = stepClass(f.stepStatuses.s1), s2c = stepClass(f.stepStatuses.s2),
+        s3c = stepClass(f.stepStatuses.s3), s4c = stepClass(f.stepStatuses.s4);
+
+    var logClass = f.status === 'error' ? 'step-log has-error' : 'step-log';
+    var trackerVis = f.status !== 'pending' ? 'visible' : '';
+    var dis = isRunning || f.status === 'done' ? 'disabled' : '';
+
+    card.innerHTML = `
+      <div class="fleet-card-header">
+        <span class="fleet-num">Fleet ${idx + 1}</span>
+        <span class="fleet-name-preview" id="preview-${f.id}">${f.name ? (f.name + (f.locId ? ' — ' + f.locId : '')) : 'New fleet'}</span>
+        <span class="fleet-status-badge ${badgeClass}" id="badge-${f.id}">${badgeText}</span>
+      </div>
+      <div class="fleet-card-body">
+        <div class="fleet-inputs" style="grid-template-columns:1fr 1fr 1fr auto">
+          <div class="fleet-field">
+            <label>Fleet name *</label>
+            <input type="text" value="${esc(f.name)}" placeholder="e.g. Hawkins Inc" ${dis} oninput="fleetField(${f.id},'name',this.value)">
+          </div>
+          <div class="fleet-field">
+            <label>Location ID *</label>
+            <input type="text" value="${esc(f.locId)}" placeholder="e.g. PCF0497" ${dis} oninput="fleetField(${f.id},'locId',this.value)">
+            <div class="fleet-hint">Format: PCF + 4 digits</div>
+          </div>
+          <div class="fleet-field">
+            <label>Sentinel team key *</label>
+            <input type="text" value="${esc(f.teamKey)}" placeholder="e.g. PHWK" ${dis} oninput="fleetField(${f.id},'teamKey',this.value)">
+            <div class="fleet-hint">P + 3 chars from name</div>
+          </div>
+          <button class="remove-btn" title="Remove fleet" ${dis} onclick="removeFleet(${f.id})">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr;gap:10px;margin-top:10px">
+          <div class="fleet-field">
+            <label>Address</label>
+            <input type="text" value="${esc(f.address)}" placeholder="123 Main St" ${dis} oninput="fleetField(${f.id},'address',this.value)">
+          </div>
+          <div class="fleet-field">
+            <label>City</label>
+            <input type="text" value="${esc(f.city)}" placeholder="City" ${dis} oninput="fleetField(${f.id},'city',this.value)">
+          </div>
+          <div class="fleet-field">
+            <label>State</label>
+            <input type="text" value="${esc(f.state)}" placeholder="TX" ${dis} oninput="fleetField(${f.id},'state',this.value)">
+          </div>
+          <div class="fleet-field">
+            <label>Zip code</label>
+            <input type="text" value="${esc(f.zip)}" placeholder="12345" ${dis} oninput="fleetField(${f.id},'zip',this.value)">
+          </div>
+          <div class="fleet-field">
+            <label>Phone</label>
+            <input type="text" value="${esc(f.phone)}" placeholder="555-555-5555" ${dis} oninput="fleetField(${f.id},'phone',this.value)">
+          </div>
+          <div class="fleet-field">
+            <label>Fleet email</label>
+            <input type="email" value="${esc(f.email)}" placeholder="admin@fleet.com" ${dis} oninput="fleetField(${f.id},'email',this.value)">
+          </div>
+        </div>
+
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid #f0f0f0">
+          <div style="font-size:10px;font-weight:600;color:#005d7e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px">API user details</div>
+          <div style="display:grid;grid-template-columns:1.5fr 1.5fr 1fr 1fr;gap:10px">
+            <div class="fleet-field">
+              <label>API username *</label>
+              <input type="text" value="${esc(f.apiUsername)}" placeholder="e.g. Hawkins_Inc_PSSM_API" ${dis} oninput="fleetField(${f.id},'apiUsername',this.value)">
+              <div class="fleet-hint">Pattern: FleetName_PSSM_API</div>
+            </div>
+            <div class="fleet-field">
+              <label>API user email *</label>
+              <input type="email" value="${esc(f.registrantEmail)}" placeholder="FleetName_PSSM@decisivgenerated.email" ${dis} oninput="fleetField(${f.id},'registrantEmail',this.value)">
+              <div class="fleet-hint">Pattern: FleetName_PSSM@decisivgenerated.email</div>
+            </div>
+            <div class="fleet-field">
+              <label>API first name *</label>
+              <input type="text" value="${esc(f.apiFirstName)}" placeholder="e.g. Hawkins Inc" ${dis} oninput="fleetField(${f.id},'apiFirstName',this.value)">
+            </div>
+            <div class="fleet-field">
+              <label>API last name</label>
+              <input type="text" value="PSSMFL API" disabled style="background:#f0f0f0;color:#888;cursor:not-allowed">
+              <div class="fleet-hint">Fixed for all fleets</div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+        <div class="step-tracker ${trackerVis}" id="tracker-${f.id}">
+          <div class="steps-list">
+            <span class="step-pip ${s1c}" id="pip-${f.id}-s1">1. Verify / Fleet ID</span>
+            <span class="step-pip ${s2c}" id="pip-${f.id}-s2">2. Create Portal</span>
+            <span class="step-pip ${s3c}" id="pip-${f.id}-s3">3. Integrations</span>
+            <span class="step-pip ${s4c}" id="pip-${f.id}-s4">4. Add Users</span>
+          </div>
+          <div class="${logClass}" id="log-${f.id}">${f.log || 'Waiting to start…'}</div>
+        </div>
+      </div>`;
+
+    grid.appendChild(card);
+  });
+
+  document.getElementById('addFleetBtn').disabled = fleets.length >= 5 || isRunning;
+  updateSummary();
+}
+
+function stepClass(s) {
+  if (s === 'ok') return 'step-ok';
+  if (s === 'active') return 'step-active';
+  if (s === 'error') return 'step-err';
+  return '';
+}
+
+function esc(v) { return String(v || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+// ─── UI updates ───────────────────────────────────────────────────────────
+function updateRunBtn() {
+  var btn = document.getElementById('runBtn');
+  var ready = fleets.some(f => f.name && f.locId && f.teamKey && f.registrantEmail && f.apiFirstName && f.apiUsername && f.status === 'pending');
+  var hasCreds = document.getElementById('credUser').value.trim() && document.getElementById('credPass').value.trim();
+  btn.disabled = !ready || !hasCreds;
+}
+
+function updateSummary() {
+  var pending = fleets.filter(f => f.status === 'pending' && f.name && f.locId && f.teamKey && f.registrantEmail).length;
+  var done = fleets.filter(f => f.status === 'done').length;
+  var err = fleets.filter(f => f.status === 'error').length;
+  var parts = [];
+  if (pending > 0) parts.push('<strong>' + pending + '</strong> fleet' + (pending > 1 ? 's' : '') + ' queued');
+  if (done > 0) parts.push('<strong>' + done + '</strong> complete');
+  if (err > 0) parts.push('<strong>' + err + '</strong> error' + (err > 1 ? 's' : ''));
+  document.getElementById('runSummary').innerHTML = parts.length ? parts.join(' &nbsp;·&nbsp; ') : 'No fleets ready';
+}
+
+function setFleetStatus(id, status) {
+  var f = getFleet(id);
+  if (!f) return;
+  f.status = status;
+  var card = document.getElementById('card-' + id);
+  if (card) {
+    card.className = 'fleet-card' + (status === 'running' ? ' active-run' : status === 'done' ? ' done-run' : status === 'error' ? ' error-run' : '');
+  }
+  var badge = document.getElementById('badge-' + id);
+  if (badge) {
+    var badgeClass = {pending:'badge-pending', running:'badge-running', done:'badge-done', error:'badge-error'}[status] || 'badge-pending';
+    var badgeText = {pending:'Pending', running:'Running…', done:'Complete', error:'Error'}[status] || 'Pending';
+    badge.className = 'fleet-status-badge ' + badgeClass;
+    badge.textContent = badgeText;
+  }
+}
+
+function setStepStatus(fleetId, step, status) {
+  var f = getFleet(fleetId);
+  if (!f) return;
+  f.stepStatuses[step] = status;
+  var pip = document.getElementById('pip-' + fleetId + '-' + step);
+  if (pip) pip.className = 'step-pip ' + stepClass(status);
+}
+
+function appendLog(fleetId, text) {
+  var f = getFleet(fleetId);
+  if (!f) return;
+  f.log += (f.log ? '\n' : '') + text;
+  var el = document.getElementById('log-' + fleetId);
+  if (el) {
+    el.textContent = f.log;
+    el.scrollTop = el.scrollHeight;
+    if (f.status === 'error') el.className = 'step-log has-error';
+    else el.className = 'step-log';
+  }
+  // Show tracker
+  var tracker = document.getElementById('tracker-' + fleetId);
+  if (tracker) tracker.classList.add('visible');
+}
+
+function updateOverallProgress() {
+  var total = fleets.length;
+  var done = fleets.filter(f => f.status === 'done' || f.status === 'error').length;
+  var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressLabel').textContent = done + ' of ' + total + ' fleets processed';
+}
+
+// ─── Credentials modal ────────────────────────────────────────────────────
+function openCredModal(resolve) {
+  window._credResolve = resolve;
+  document.getElementById('credModal').classList.add('open');
+}
+function closeCredModal() {
+  document.getElementById('credModal').classList.remove('open');
+  if (window._credResolve) { window._credResolve(null); window._credResolve = null; }
+}
+function confirmCreds() {
+  var u = document.getElementById('modalUser').value.trim();
+  var p = document.getElementById('modalPass').value;
+  document.getElementById('credModal').classList.remove('open');
+  if (window._credResolve) { window._credResolve({u, p}); window._credResolve = null; }
+}
+
+// ─── Password generator ───────────────────────────────────────────────────
+function generateApiPassword() {
+  var upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  var lower = 'abcdefghjkmnpqrstuvwxyz';
+  var digits = '23456789';
+  var special = '!@#$%^&*';
+  var all = upper + lower + digits + special;
+  var pwd = [
+    upper[Math.floor(Math.random() * upper.length)],
+    upper[Math.floor(Math.random() * upper.length)],
+    lower[Math.floor(Math.random() * lower.length)],
+    lower[Math.floor(Math.random() * lower.length)],
+    digits[Math.floor(Math.random() * digits.length)],
+    digits[Math.floor(Math.random() * digits.length)],
+    special[Math.floor(Math.random() * special.length)],
+    special[Math.floor(Math.random() * special.length)]
+  ];
+  // Fill to 16 chars
+  for (var i = pwd.length; i < 16; i++) {
+    pwd.push(all[Math.floor(Math.random() * all.length)]);
+  }
+  // Shuffle
+  for (var j = pwd.length - 1; j > 0; j--) {
+    var k = Math.floor(Math.random() * (j + 1));
+    var tmp = pwd[j]; pwd[j] = pwd[k]; pwd[k] = tmp;
+  }
+  return pwd.join('');
+}
+
+// ─── Generate prompts ─────────────────────────────────────────────────────
+function generatePrompts() {
+  var user = document.getElementById('credUser').value.trim();
+  var pass = document.getElementById('credPass').value;
+  var toRun = fleets.filter(f => f.status === 'pending' && f.name && f.locId && f.teamKey && f.registrantEmail && f.apiFirstName && f.apiUsername);
+
+  var output = document.getElementById('promptsOutput');
+  output.style.display = 'block';
+  output.innerHTML = '';
+
+  // Section header
+  var header = document.createElement('div');
+  header.style.cssText = 'margin-bottom:1rem';
+  header.innerHTML = '<div style="font-size:15px;font-weight:600;color:#005d7e;margin-bottom:4px">Automation prompts — paste each into Claude.ai</div>' +
+    '<div style="font-size:12px;color:#555;line-height:1.6">Open <strong>claude.ai</strong> in a new tab with the <strong>Claude in Chrome extension active</strong>, then paste each prompt below into the chat. Claude will execute Steps 1–4 directly in your browser.</div>';
+  output.appendChild(header);
+
+  // Assign a generated password to each fleet
+  toRun.forEach(function(f) {
+    f._apiPassword = generateApiPassword();
+  });
+
+  toRun.forEach(function(f, idx) {
+    var prompt = buildAutomationPrompt(f, user, pass);
+
+    var card = document.createElement('div');
+    card.className = 'prompt-card';
+    card.innerHTML =
+      '<div class="prompt-card-header">' +
+        '<span class="prompt-card-title">Fleet ' + (idx+1) + ' — ' + esc(f.name) + ' (' + esc(f.locId) + ')</span>' +
+        '<button class="prompt-copy-btn" id="copybtn-' + f.id + '" onclick="copyPrompt(' + f.id + ')">Copy prompt</button>' +
+      '</div>' +
+      '<div class="prompt-instruction">1. Click <strong>Copy prompt</strong> &nbsp;2. Open <strong>claude.ai</strong> &nbsp;3. Paste into the chat and send — Claude in Chrome will take over</div>' +
+      '<div class="prompt-box" id="promptbox-' + f.id + '">' + esc(prompt) + '</div>';
+
+    output.appendChild(card);
+    f._generatedPrompt = prompt;
+  });
+
+  // Credentials summary table
+  var summaryDiv = document.createElement('div');
+  summaryDiv.style.cssText = 'margin-top:1.5rem';
+  var tableRows = toRun.map(function(f) {
+    return '<tr>' +
+      '<td style="padding:8px 12px;border-bottom:1px solid #f0f0f0;font-weight:500">' + esc(f.name) + '</td>' +
+      '<td style="padding:8px 12px;border-bottom:1px solid #f0f0f0;color:#005d7e">' + esc(f.locId) + '</td>' +
+      '<td style="padding:8px 12px;border-bottom:1px solid #f0f0f0">' + esc(f.apiUsername) + '</td>' +
+      '<td style="padding:8px 12px;border-bottom:1px solid #f0f0f0">' + esc(f.registrantEmail) + '</td>' +
+      '<td style="padding:8px 12px;border-bottom:1px solid #f0f0f0;font-family:\'Courier New\',monospace;font-size:12px;letter-spacing:.04em">' + esc(f._apiPassword) + '</td>' +
+      '<td style="padding:8px 12px;border-bottom:1px solid #f0f0f0">' +
+        '<button onclick="copyText(\'' + esc(f._apiPassword) + '\',this)" style="font-family:\'Montserrat\',Arial,sans-serif;font-size:10px;padding:3px 10px;border:1px solid #0093d7;border-radius:4px;color:#0093d7;background:#fff;cursor:pointer">Copy</button>' +
+      '</td>' +
+    '</tr>';
+  }).join('');
+
+  summaryDiv.innerHTML =
+    '<div style="font-size:15px;font-weight:600;color:#005d7e;margin-bottom:4px">API user credentials summary</div>' +
+    '<div style="font-size:12px;color:#555;margin-bottom:12px;line-height:1.5">Save these passwords in <strong>1Password</strong> before running the automations. Each password was generated for this session only.</div>' +
+    '<div style="background:#fff;border:1px solid #e0e0e0;border-radius:8px;overflow:hidden">' +
+      '<table style="width:100%;border-collapse:collapse;font-size:12px;color:#1f2323">' +
+        '<thead><tr style="background:#005d7e;color:#fff">' +
+          '<th style="padding:9px 12px;text-align:left;font-weight:600">Fleet name</th>' +
+          '<th style="padding:9px 12px;text-align:left;font-weight:600">Location ID</th>' +
+          '<th style="padding:9px 12px;text-align:left;font-weight:600">API username</th>' +
+          '<th style="padding:9px 12px;text-align:left;font-weight:600">API email</th>' +
+          '<th style="padding:9px 12px;text-align:left;font-weight:600">Generated password</th>' +
+          '<th style="padding:9px 12px;text-align:left;font-weight:600"></th>' +
+        '</tr></thead>' +
+        '<tbody>' + tableRows + '</tbody>' +
+      '</table>' +
+    '</div>';
+
+  output.appendChild(summaryDiv);
+
+  document.getElementById('manualReminder').classList.add('visible');
+  window.scrollTo({ top: output.offsetTop - 80, behavior: 'smooth' });
+}
+
+function copyText(text, btn) {
+  navigator.clipboard.writeText(text).then(function() {
+    var orig = btn.textContent;
+    btn.textContent = '✓';
+    btn.style.borderColor = '#4caf50';
+    btn.style.color = '#2e7d32';
+    setTimeout(function() {
+      btn.textContent = orig;
+      btn.style.borderColor = '#0093d7';
+      btn.style.color = '#0093d7';
+    }, 2000);
+  });
+}
+
+function copyPrompt(fleetId) {
+  var f = getFleet(fleetId);
+  if (!f || !f._generatedPrompt) return;
+  navigator.clipboard.writeText(f._generatedPrompt).then(function() {
+    var btn = document.getElementById('copybtn-' + fleetId);
+    if (btn) {
+      btn.textContent = '✓ Copied!';
+      btn.classList.add('copied');
+      setTimeout(function() {
+        btn.textContent = 'Copy prompt';
+        btn.classList.remove('copied');
+      }, 2500);
+    }
+  }).catch(function() {
+    // Fallback: select text in box
+    var box = document.getElementById('promptbox-' + fleetId);
+    if (box) {
+      var range = document.createRange();
+      range.selectNodeContents(box);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+    }
+  });
+}
+
+// ─── Build automation prompt ──────────────────────────────────────────────
+function buildAutomationPrompt(f, user, pass) {
+  return `You are automating a PACCAR fleet portal creation in the Decisiv Production environment.
+Use your Claude in Chrome browser tools to complete all 4 steps below. Actually navigate, click, and fill in every field — do not just describe the steps.
+
+CREDENTIALS
+- Decisiv username: ${user}
+- Decisiv password: ${pass}
+
+FLEET DETAILS
+- Fleet Name: ${f.name}
+- Location ID: ${f.locId}
+- Sentinel Team Key: ${f.teamKey}
+- Address: ${f.address || 'N/A'}
+- City: ${f.city || 'N/A'}
+- State: ${f.state || 'N/A'}
+- Zip: ${f.zip || 'N/A'}
+- Country: ${f.country || 'USA'}
+- Timezone: ${f.timezone || 'Eastern'}
+- Phone: ${f.phone || 'N/A'}
+- Fleet email: ${f.email || 'N/A'}
+
+FIXED USER ACCOUNT (same for every fleet)
+- User 1: ${STANDARD_USERS.paccarServiceMgmt}
+  Permissions: Fleet Administrator, Report User, Member, Manager,
+  Hide from External users (Provider contacts) in recipients lists,
+  Hide from Internal users and contacts (at my location) in recipients lists
+
+API USER (changes per fleet)
+- User 2 email: ${f.registrantEmail}
+  Username: ${f.apiUsername}
+  First name: ${f.apiFirstName}
+  Last name: PSSMFL API
+  API Password: ${f._apiPassword}
+  Permissions: Fleet Administrator, Report User, Member, Manager,
+  Hide from External users (Provider contacts) in recipients lists,
+  Hide from Internal users and contacts (at my location) in recipients lists
+
+---
+
+STEP 1 — Verify fleet does not already exist
+1. Navigate to https://paccar.fleet.decisiv.net/dealers/search
+2. Log in with the credentials above if not already logged in
+3. Search for "${f.name}" in the Dealer Name field and click Search
+4. Confirm the fleet does NOT already appear in the results
+5. Output: COMPLETED: STEP 1
+
+STEP 2 — Create the new fleet portal
+1. Navigate to https://paccar.fleet.decisiv.net/dealers/new
+2. Fill in General Info: Location ID = ${f.locId}, Name = ${f.name}, OEM = PCAR
+3. Enable Service Networks: check KENWORTH and check PETERBILT
+4. Set Dealer Type to: [FLEET] Fleet Owner
+5. Enter Address: ${f.address || ''}, City: ${f.city || ''}, State: ${f.state || ''}, Zip: ${f.zip || ''}, Country: ${f.country || 'USA'}, Timezone: ${f.timezone || 'Eastern'}
+6. Enter Phone: ${f.phone || ''}
+7. Under PCAR OEM Services, enable: Portal, Fleet AMP, Insite Reporting
+8. Click Save Changes and wait for confirmation
+9. Scroll to Modules and Admin Notes → set Level to PRO
+10. Set Maintenance Operations → ENABLED
+11. Set Decisiv Vision → ENABLED
+12. Click Save Changes again and wait for confirmation
+13. Output: COMPLETED: STEP 2
+
+STEP 3 — Configure integrations
+A. Fleet Meter Data:
+1. Navigate directly to https://paccarpg.decisiv.net/fleet?dealer_id=${f.locId}
+2. Log in if prompted
+3. Click ADMIN → Global Admin Tools → Integration Configurations
+4. Find and select "PACCAR Remote Diagnostic - Fleet Meter Data Integration"
+5. Click Enable Integration
+
+B. Fault and Trip Data:
+1. Still in Integration Configurations, find "PACCAR Remote Diagnostics Fault and Trip Data"
+2. Click Register
+
+C. Paccar NGW - Build Info:
+1. Navigate to https://integrate-portal.decisivapps.com/integrations
+2. Log in if prompted
+3. Search for "paccar" and wait at least 8-10 seconds for results to fully load before selecting
+4. Select "Paccar NGW - Build Info"
+5. Click Add Location → enter Fleet ID ${f.locId} → click Search → wait for results
+6. Select the radio button next to the matching fleet location → click Add Location
+7. Confirm the location toggle shows ENABLED
+
+D. PACCAR NGW Campaigns:
+1. Navigate to https://integrate-portal.decisivapps.com/integrations/paccar-ngw-campaigns
+2. Click Add Location → enter Fleet ID ${f.locId} → click Search → wait for results
+3. Select the radio button next to the matching fleet location → click Add Location
+4. Confirm the location toggle shows ENABLED
+
+E. PACCAR NGW Warranty:
+1. Navigate to https://integrate-portal.decisivapps.com/integrations/paccar-ngw-warranty
+2. Click Add Location → enter Fleet ID ${f.locId} → click Search → wait for results
+3. Select the radio button next to the matching fleet location → click Add Location
+4. Confirm the location toggle shows ENABLED
+5. Output: COMPLETED: STEP 3
+
+STEP 4 — Add users
+1. Navigate to https://paccar.fleet.decisiv.net/dealers/search
+2. Search for Fleet ID: ${f.locId} and open the fleet location
+3. Go to the Add User / Manage Users section
+
+4. Add User 1:
+   - Search for: ${STANDARD_USERS.paccarServiceMgmt}
+   - Click Find User
+   - Enable: Fleet Administrator, Report User, Member, Manager
+   - Enable: Hide from External users (Provider contacts) in recipients lists
+   - Enable: Hide from Internal users and contacts (at my location) in recipients lists
+   - Click Save Permissions
+
+5. Add User 2 (API user — create new user if not found):
+   - Username: ${f.apiUsername}
+   - Email: ${f.registrantEmail}
+   - First name: ${f.apiFirstName}
+   - Last name: PSSMFL API
+   - Enable: Fleet Administrator, Report User, Member, Manager
+   - Enable: Hide from External users (Provider contacts) in recipients lists
+   - Enable: Hide from Internal users and contacts (at my location) in recipients lists
+   - Click Save Permissions
+
+6. Set API user password:
+   - While still on the User 2 profile page, scroll down to the Authentication Settings section
+   - Find the Change Password area
+   - Enter this password in the new password field: ${f._apiPassword}
+   - Enter the same password again in the confirm password field: ${f._apiPassword}
+   - Click Change Password and confirm it saves successfully
+
+7. Create API user in PSSM Fleet:
+   - Navigate to https://pssmfleet.decisiv.net/oem_onboard
+   - Click the "Create API User" tab
+   - To enter the username: click the username field directly to focus it, triple-click to select any existing text, then type: ${f.apiUsername}
+   - To enter the password: click the password field directly to focus it, triple-click to select any existing text, then type: ${f._apiPassword}
+   - Click CREATE and confirm it completes successfully
+
+8. Output: COMPLETED: STEP 4
+
+IMPORTANT:
+- Production only — do not touch Staging
+- Confirm each save before proceeding
+- On the integrate-portal, always wait at least 8-10 seconds after searching before interacting with results
+- For any text input that doesn't respond to form_input, use click + triple-click to select + type instead
+- If any action fails, output: ERROR: STEP <N>: <what failed> and stop`;
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────
+document.getElementById('credUser').addEventListener('input', updateRunBtn);
+document.getElementById('credPass').addEventListener('input', updateRunBtn);
+
+// ─── URL Parameter Pre-fill ───────────────────────────────────────────────
+// Reads fleet data from URL params and pre-fills the form.
+// Supports up to 5 fleets via indexed params: name1, locId1, ... name2, locId2, etc.
+// Single fleet (no index): ?name=Hawkins+Inc&locId=PCF0497&...
+// Multi fleet: ?name1=Fleet+A&locId1=PCF0001&name2=Fleet+B&locId2=PCF0002
+//
+// Supported params per fleet (replace N with 1-5, or omit index for single fleet):
+//   nameN, locIdN, teamKeyN, addressN, cityN, stateN, zipN,
+//   countryN, timezoneN, phoneN, emailN,
+//   apiUsernameN, registrantEmailN, apiFirstNameN
+(function prefillFromUrl() {
+  var params = new URLSearchParams(window.location.search);
+  if (!params.toString()) { addFleet(); return; }
+
+  var fields = ['name','locId','teamKey','address','city','state','zip',
+                'country','timezone','phone','email',
+                'apiUsername','registrantEmail','apiFirstName'];
+
+  // Detect if indexed (name1=...) or single (name=...)
+  var hasIndexed = params.has('name1') || params.has('locId1');
+  var hasSingle  = params.has('name')  || params.has('locId');
+
+  if (hasIndexed) {
+    var added = false;
+    for (var i = 1; i <= 5; i++) {
+      // Only add a fleet card if at least one param exists for this index
+      var hasAny = fields.some(function(f){ return params.has(f + i); });
+      if (!hasAny) continue;
+      addFleet();
+      added = true;
+      var fleet = fleets[fleets.length - 1];
+      fields.forEach(function(f) {
+        var val = params.get(f + i);
+        if (val !== null) fleet[f] = val;
+      });
+      updateCardPreview(fleet.id);
+    }
+    if (!added) addFleet();
+  } else if (hasSingle) {
+    addFleet();
+    var fleet = fleets[0];
+    fields.forEach(function(f) {
+      var val = params.get(f);
+      if (val !== null) fleet[f] = val;
+    });
+    updateCardPreview(fleet.id);
+  } else {
+    addFleet();
+  }
+
+  renderFleets();
+  updateRunBtn();
+
+  // Show a banner if any data was pre-filled
+  var anyFilled = hasIndexed || hasSingle;
+  if (anyFilled) {
+    var banner = document.createElement('div');
+    banner.style.cssText = 'background:#e3f2fd;border:1px solid #0093d7;border-left:4px solid #0093d7;border-radius:6px;padding:.75rem 1.25rem;margin-bottom:1rem;font-size:13px;color:#004a7c;display:flex;align-items:center;gap:10px';
+    banner.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="#0093d7"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>'
+      + '<span><strong>Pre-filled from Smartsheet.</strong> Review the data below, enter your credentials, then click Generate automation prompts.</span>';
+    var container = document.querySelector('.container');
+    var batchHeader = document.querySelector('.batch-header');
+    container.insertBefore(banner, batchHeader);
+  }
+})();
+</script>
+</body>
+</html>
